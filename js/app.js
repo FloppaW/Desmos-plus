@@ -926,7 +926,7 @@ function init() {
   $('#range-apply').onclick = () => {
     const b = {}; $$('#range-inputs input').forEach((i) => { b[i.dataset.k] = model ? model.evalText(i.value, NaN) : parseFloat(i.value); });
     if (Object.values(b).some((v) => !isFinite(v))) { toast('Invalid range'); return; }
-    if (state.mode === '2d') { if (b.xmax > b.xmin && b.ymax > b.ymin) g2.setBounds(b); } else if (g3) g3.setBox(b);
+    if (state.mode === '2d') { if (b.xmax > b.xmin && b.ymax > b.ymin) g2.setBounds(b, true); } else if (g3) g3.setBox(b);
     save();
   };
   $('#range-square').onclick = () => { const v = g2.view; v.ky = v.kx; g2.request(false); fillRanges(); save(); };

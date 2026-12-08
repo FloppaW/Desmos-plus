@@ -51,10 +51,13 @@ class Graph2D {
   wx(X) { return this.view.cx + (X - this.W / 2) / this.view.kx; }
   wy(Y) { return this.view.cy - (Y - this.H / 2) / this.view.ky; }
   bounds() { return { xmin: this.wx(0), xmax: this.wx(this.W), ymin: this.wy(this.H), ymax: this.wy(0) }; }
-  setBounds(b) {
+  // stretch=false keeps 1 unit the same size on both axes (the whole requested box stays visible);
+  // stretch=true maps the box exactly onto the canvas (used when the user types ranges by hand).
+  setBounds(b, stretch) {
     const v = this.view;
     v.cx = (b.xmin + b.xmax) / 2; v.cy = (b.ymin + b.ymax) / 2;
     v.kx = this.W / (b.xmax - b.xmin); v.ky = this.H / (b.ymax - b.ymin);
+    if (!stretch) v.kx = v.ky = Math.min(v.kx, v.ky);
     this.request(false); this.hooks.onView && this.hooks.onView();
   }
   setModel(model, items, settings) {
@@ -90,10 +93,16 @@ class Graph2D {
     this.drawPOIs();
     this.drawHover();
   }
+  // Same grid step on both axes unless one axis is stretched a lot (then each needs its own).
+  gridSteps() {
+    const { kx, ky } = this.view, r = kx / ky;
+    if (r > 1 / 4 && r < 4) { const g = niceStep(90 / Math.min(kx, ky)); return { gx: g, gy: g }; }
+    return { gx: niceStep(90 / kx), gy: niceStep(90 / ky) };
+  }
   drawGrid() {
     const c = this.ctx, W = this.W, H = this.H, s = this.settings;
     const { xmin, xmax, ymin, ymax } = this.bounds();
-    const gx = niceStep(90 / this.view.kx), gy = niceStep(90 / this.view.ky);
+    const { gx, gy } = this.gridSteps();
     const line = (x1, y1, x2, y2) => { c.moveTo(x1, y1); c.lineTo(x2, y2); };
     c.lineWidth = 1;
     if (s.grid && s.minor) {
@@ -505,7 +514,7 @@ class Graph2D {
         this.request(true);
       } else if (drag.type === 'point') {
         let x = this.wx(X), y = this.wy(Y);
-        const g = niceStep(90 / this.view.kx).step / 10, gy = niceStep(90 / this.view.ky).step / 10;
+        const steps = this.gridSteps(), g = steps.gx.step / 10, gy = steps.gy.step / 10;
         const sx = Math.round(x / (g * 10)) * g * 10, sy = Math.round(y / (gy * 10)) * gy * 10;
         if (Math.abs(this.X(sx) - X) < 7) x = sx; else x = Math.round(x / g) * g;
         if (Math.abs(this.Y(sy) - Y) < 7) y = sy; else y = Math.round(y / gy) * gy;
