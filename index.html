@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desmos+</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header id="topbar">
+  <button id="btn-panel" class="icon-btn" title="Show/hide expression list">☰</button>
+  <div class="brand">Desmos<span>+</span></div>
+  <div class="seg" id="mode-seg">
+    <button data-mode="2d" class="on">2D</button>
+    <button data-mode="3d">3D</button>
+  </div>
+  <div class="tb-group">
+    <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)">↶</button>
+    <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Y)">↷</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="tb-group">
+    <div class="menu-wrap">
+      <button id="btn-file" class="text-btn">File ▾</button>
+      <div class="menu" id="menu-file">
+        <button data-act="new">New graph</button>
+        <button data-act="open">Open… (.json)</button>
+        <button data-act="save">Save as file</button>
+        <button data-act="png">Export image (PNG)</button>
+        <hr>
+        <div class="menu-label">Examples</div>
+        <div id="examples"></div>
+      </div>
+    </div>
+    <button id="btn-help" class="text-btn">Help</button>
+    <button id="btn-settings" class="icon-btn" title="Settings">⚙</button>
+  </div>
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+</header>
+
+<main id="main">
+  <aside id="panel">
+    <section id="ai">
+      <div class="ai-wrap">
+        <span class="ai-badge">AI</span>
+        <textarea id="ai-input" rows="1" placeholder="Describe what to graph… e.g. “50 vectors in the first quadrant”" spellcheck="false"></textarea>
+        <button id="ai-send" title="Send (Enter)">➤</button>
+      </div>
+      <div id="ai-status" class="hidden"></div>
+    </section>
+    <div id="list-head">
+      <button id="btn-add" class="text-btn" title="Add item">＋ Add ▾</button>
+      <div class="menu" id="menu-add">
+        <button data-add="expr">Expression</button>
+        <button data-add="note">Note</button>
+        <button data-add="table">Table</button>
+      </div>
+      <div class="spacer"></div>
+      <button id="btn-reseed" class="icon-btn small" title="Re-randomize random()">🎲</button>
+      <button id="btn-collapse-all" class="icon-btn small" title="Hide/show all">👁</button>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <div id="resizer"></div>
+  <section id="graph">
+    <div id="view2d"><canvas id="canvas2d"></canvas></div>
+    <div id="view3d" class="hidden"></div>
+    <div id="graph-btns">
+      <button id="btn-zoom-in" title="Zoom in">+</button>
+      <button id="btn-zoom-out" title="Zoom out">−</button>
+      <button id="btn-home" title="Default view">⌂</button>
+      <button id="btn-rotate" class="only3d hidden" title="Auto-rotate">⟳</button>
+    </div>
+  </section>
+</main>
+
+<div id="popover" class="hidden"></div>
+
+<div id="modal-bg" class="hidden">
+  <div id="modal">
+    <div class="modal-head">
+      <div class="tabs">
+        <button data-tab="ai" class="on">AI model</button>
+        <button data-tab="graph">Graph</button>
+        <button data-tab="help">Syntax help</button>
+      </div>
+      <button id="modal-close" class="icon-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab" data-tab="ai">
+        <p class="muted">The AI turns plain-language requests into expressions. Pick any cheap, fast model. Your key is stored only in this browser (localStorage) and sent only to the provider you choose.</p>
+        <label>Provider <select id="ai-provider"></select></label>
+        <label>API base URL <input id="ai-base" placeholder="https://…"></label>
+        <label>API key <input id="ai-key" type="password" placeholder="sk-…" autocomplete="off"></label>
+        <label>Model
+          <div class="row-inline"><input id="ai-model" list="ai-models" placeholder="model id"><datalist id="ai-models"></datalist><button id="ai-fetch" class="text-btn">Fetch models</button></div>
+        </label>
+        <div class="row-inline">
+          <label class="grow">Temperature <input id="ai-temp" type="number" min="0" max="1.5" step="0.1"></label>
+          <label class="grow">Max output tokens <input id="ai-maxtok" type="number" min="256" max="16000" step="256"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="ai-jsonmode"> Ask for JSON mode (OpenAI-compatible APIs; auto-retries without it)</label>
+        <div class="row-inline"><button id="ai-test" class="primary">Test connection</button><span id="ai-test-out" class="muted"></span></div>
+      </div>
+      <div class="tab hidden" data-tab="graph">
+        <div class="grid2">
+          <label class="check"><input type="checkbox" id="set-grid"> Grid</label>
+          <label class="check"><input type="checkbox" id="set-minor"> Minor gridlines (2D)</label>
+          <label class="check"><input type="checkbox" id="set-axes"> Axes</label>
+          <label class="check"><input type="checkbox" id="set-numbers"> Axis numbers</label>
+          <label class="check"><input type="checkbox" id="set-degrees"> Degrees (instead of radians)</label>
+          <label class="check"><input type="checkbox" id="set-rotate"> Auto-rotate (3D)</label>
+        </div>
+        <label>3D quality <input id="set-quality" type="range" min="0.5" max="2" step="0.25"></label>
+        <h4>View range</h4>
+        <div class="grid3" id="range-inputs"></div>
+        <div class="row-inline"><button id="range-apply" class="primary">Apply range</button><button id="range-square" class="text-btn">Square axes (2D)</button></div>
+      </div>
+      <div class="tab hidden help" data-tab="help" id="help-body"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/three.bundle.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/graph2d.js"></script>
+<script src="js/graph3d.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
