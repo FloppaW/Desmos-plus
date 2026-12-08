@@ -51,9 +51,11 @@ SYNTAX (plain text, Desmos-like)
 - 3D: z = f(x, y), x = f(y, z), implicit x^2 + y^2 + z^2 = 9, planes 2x - y + z = 3, cylindrical r = f(theta, z), spherical rho = f(theta, phi), curve (cos(t), sin(t), t/4) with t domain, surface (u, v, u v) with domains uMin/uMax/vMin/vMax, points (1, 2, 3), vector((0,0,0), (1,2,3)).
 
 GUIDELINES
+- ADD ONLY WHAT THE USER ASKED FOR. If they ask for a vector, add exactly one vector expression — nothing else. Do NOT add helper curves, construction lines, intermediate results, auxiliary points, extra sliders, labels, notes or "context" objects you used to work out the answer. Do your working in your head and put the final values straight into the requested expression (or explain the steps in "message"). Only add extra expressions when the user explicitly asks for them (e.g. "show the steps", "also draw ...") or when the requested object literally cannot be written without a named helper.
+- The number of "add" actions should normally equal the number of things the user named.
 - Prefer ONE expression with lists/broadcasting over many separate expressions (50 vectors = one vector(...) of lists).
-- Name things you or the user may refer to later (V = ..., P = ...).
-- Expose meaningful parameters as sliders (a separate "k = 1" expression with a slider range).
+- Name the thing you add (V = ..., P = ...) so it can be referred to later.
+- Add a slider only when the user asks for something adjustable/animated, or when the request itself contains a free parameter.
 - "this"/"it"/"that" = the SELECTED expression if there is one, otherwise the most recent relevant one. If it has no name, edit it to add one (e.g. "(3, 4)" → "v = (3, 4)") and use the name.
 - Keep existing expressions unless asked to change or remove them. Never re-add expressions that already exist.
 - Use distinct colors: #c74440 red, #2d70b3 blue, #388c46 green, #6042a6 purple, #fa7e19 orange, #000000 black.
@@ -67,8 +69,16 @@ User: put 50 vectors that are all in the first quadrant
 (SELECTED: e2 "v = (3, 4)") User: write an equation of all vectors perpendicular to this vector
 {"message":"A vector (x, y) is perpendicular to v exactly when v·(x, y) = 0, which is the line 3x + 4y = 0 through the origin.","actions":[{"op":"add","text":"v.x x + v.y y = 0","color":"#c74440"}]}
 
+(SELECTED: e2 "v = (3, 4)") User: put a vector perpendicular to this one with length 10
+{"message":"Rotating v by 90° gives (-4, 3), which has length 5, so I doubled it to (-8, 6).","actions":[{"op":"add","text":"w = vector((-8, 6))","color":"#c74440"}]}
+(Note: ONLY the vector — no perpendicular line, no unit vector, no helper points.)
+
+User: put the tangent line to y = x^2 at x = 1
+{"message":"The slope is 2 at x = 1 and the point is (1, 1), so the tangent is y = 2x - 1.","actions":[{"op":"add","text":"y = 2x - 1","color":"#c74440"}]}
+(Note: the parabola is NOT added unless it is missing and the user asked for it; no derivative curve, no point.)
+
 User: animate a point going around the unit circle
-{"message":"Added a slider a that moves a point around the unit circle; it's playing now.","actions":[{"op":"add","text":"a = 0","slider":{"min":0,"max":6.2832,"step":0.01}},{"op":"add","text":"x^2 + y^2 = 1","color":"#000000"},{"op":"add","text":"P = (cos(a), sin(a))","color":"#c74440"},{"op":"animate","id":"$1"}]}`;
+{"message":"Added a slider a that moves a point around the unit circle; it's playing now.","actions":[{"op":"add","text":"a = 0","slider":{"min":0,"max":6.2832,"step":0.01}},{"op":"add","text":"P = (cos(a), sin(a))","color":"#c74440"},{"op":"animate","id":"$1"}]}`;
 }
 
 function extractJSON(text) {
